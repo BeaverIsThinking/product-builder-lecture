@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로또 번호 생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #707075;
+    --line: #e7e7ea;
+    --accent: #1d1d1f;
+    /* 로또 6/45 공 색상 */
+    --y: #fbc400;
+    --b: #69c8f2;
+    --r: #ff7272;
+    --g: #aaaaaa;
+    --n: #b0d840;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans KR", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 16px 72px;
+  }
+  h1 {
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin: 0 0 8px;
+  }
+  .sub { color: var(--muted); margin: 0 0 32px; font-size: 15px; }
+
+  .controls {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 999px;
+    border: 1px solid var(--ink); padding: 12px 24px; font-weight: 700;
+  }
+  #gen { background: var(--ink); color: #fff; font-size: 16px; padding: 14px 32px; }
+  #gen:hover { background: #000; }
+  #gen:active { transform: scale(.97); }
+  #copy { background: #fff; color: var(--ink); border-color: var(--line); }
+  #copy:hover { border-color: var(--ink); }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--b); outline-offset: 2px; }
+  label { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  select {
+    font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  }
+
+  #games { list-style: none; padding: 0; margin: 0; }
+  .game {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 0; border-top: 1px solid var(--line);
+  }
+  .game:last-child { border-bottom: 1px solid var(--line); }
+  .tag { width: 20px; font-weight: 700; color: var(--muted); flex: none; }
+  .balls { display: flex; gap: clamp(6px, 2vw, 12px); flex-wrap: nowrap; }
+
+  .ball {
+    --c: var(--y);
+    width: clamp(40px, 11vw, 56px); aspect-ratio: 1; border-radius: 50%;
+    display: grid; place-items: center; position: relative;
+    font-weight: 900; font-size: clamp(16px, 4.4vw, 22px);
+    color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255,255,255,.75) 0, rgba(255,255,255,0) 38%),
+      radial-gradient(circle at 50% 50%, var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000) 100%);
+    box-shadow: inset -3px -5px 8px rgba(0,0,0,.18), 0 4px 8px rgba(0,0,0,.18);
+    animation: pop .45s cubic-bezier(.2,1.4,.4,1) both;
+    animation-delay: calc(var(--i) * 70ms + var(--row) * 120ms);
+  }
+  .ball::before { /* 공 중앙의 흰 번호 원 */
+    content: ""; position: absolute; width: 62%; height: 62%; border-radius: 50%;
+    background: rgba(255,255,255,.22);
+  }
+  .ball span { position: relative; }
+  .ball.y { --c: var(--y); }
+  .ball.b { --c: var(--b); }
+  .ball.r { --c: var(--r); }
+  .ball.g { --c: var(--g); }
+  .ball.n { --c: var(--n); }
+  @keyframes pop { from { transform: scale(0) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .ball { animation: none; } }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 28px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .note { margin-top: 24px; font-size: 12px; color: var(--muted); }
+  .history { margin-top: 56px; }
+  .history h2 { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 12px; }
+  #history { list-style: none; padding: 0; margin: 0; }
+  #history li {
+    display: grid; grid-template-columns: 92px 1fr; gap: 4px 12px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--line);
+  }
+  #history li:last-child { border-bottom: 1px solid var(--line); }
+  .round b { display: block; font-size: 15px; }
+  .round small { color: var(--muted); font-size: 12px; }
+  #history .balls { align-items: center; gap: clamp(3px, 1.2vw, 8px); }
+  #history .ball { width: clamp(30px, 8.4vw, 40px); font-size: clamp(13px, 3.6vw, 16px); animation: none; }
+  .plus { color: var(--muted); font-weight: 700; padding: 0 2px; }
+  @media (max-width: 420px) { #history li { grid-template-columns: 1fr; } }
+  #toast { min-height: 20px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>로또 번호 생성기</h1>
+  <p class="sub">1~45 중 겹치지 않는 6개 숫자를 무작위로 뽑아요.</p>
+
+  <div class="controls">
+    <button id="gen">번호 생성</button>
+    <label>게임 수
+      <select id="count" aria-label="게임 수">
+        <option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option>
+      </select>
+    </label>
+    <button id="copy">복사</button>
+    <span id="toast" role="status"></span>
+  </div>
+
+  <ol id="games" aria-live="polite"></ol>
+
+  <div class="legend">
+    <span><i style="background:var(--y)"></i>1~10</span>
+    <span><i style="background:var(--b)"></i>11~20</span>
+    <span><i style="background:var(--r)"></i>21~30</span>
+    <span><i style="background:var(--g)"></i>31~40</span>
+    <span><i style="background:var(--n)"></i>41~45</span>
+  </div>
+  <p class="note">재미로 참고만 하세요. 모든 조합의 당첨 확률은 같습니다.</p>
+
+  <section class="history" aria-labelledby="hist-title">
+    <h2 id="hist-title">최근 10회 당첨번호</h2>
+    <ol id="history"></ol>
+    <p class="note">동행복권 결과 기준 (<span id="hist-range"></span>). 매주 토요일 밤 자동으로 갱신돼요. + 뒤의 공은 보너스 번호입니다.</p>
+  </section>
+</main>
+
+<script>
+  const games = document.getElementById('games');
+  const toast = document.getElementById('toast');
+  let current = [];
+
+  const colorOf = n => n <= 10 ? 'y' : n <= 20 ? 'b' : n <= 30 ? 'r' : n <= 40 ? 'g' : 'n';
+
+  function pick() {
+    const pool = Array.from({length: 45}, (_, i) => i + 1);
+    const out = [];
+    const buf = new Uint32Array(1);
+    while (out.length < 6) {
+      crypto.getRandomValues(buf);
+      out.push(...pool.splice(buf[0] % pool.length, 1));
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  function render() {
+    games.innerHTML = '';
+    current.forEach((nums, row) => {
+      const li = document.createElement('li');
+      li.className = 'game';
+      li.innerHTML = `<span class="tag">${'ABCDE'[row]}</span><div class="balls">` +
+        nums.map((n, i) => `<div class="ball ${colorOf(n)}" style="--i:${i};--row:${row}"><span>${n}</span></div>`).join('') +
+        `</div>`;
+      games.appendChild(li);
+    });
+  }
+
+  function generate() {
+    const c = +document.getElementById('count').value;
+    current = Array.from({length: c}, pick);
+    toast.textContent = '';
+    render();
+  }
+
+  document.getElementById('gen').addEventListener('click', generate);
+  document.getElementById('count').addEventListener('change', generate);
+  document.getElementById('copy').addEventListener('click', async () => {
+    const text = current.map((g, i) => `${'ABCDE'[i]}  ${g.join(', ')}`).join('\n');
+    try { await navigator.clipboard.writeText(text); toast.textContent = '복사했어요'; }
+    catch { toast.textContent = '복사하지 못했어요'; }
+  });
+
+  generate();
+
+  // results.json(매주 자동 갱신)을 읽고, 못 읽으면 아래 기본 데이터를 보여준다.
+  const FALLBACK = [
+    { round: 1249, date: '2026.11.07', numbers: [2, 11, 16, 25, 34, 35], bonus: 14 },
+    { round: 1248, date: '2026.10.31', numbers: [16, 18, 27, 36, 38, 42], bonus: 22 },
+    { round: 1247, date: '2026.10.24', numbers: [8, 14, 21, 22, 42, 45], bonus: 24 },
+    { round: 1246, date: '2026.10.17', numbers: [16, 22, 23, 24, 27, 28], bonus: 6 },
+    { round: 1245, date: '2026.10.10', numbers: [4, 5, 25, 28, 32, 42], bonus: 12 },
+    { round: 1244, date: '2026.10.03', numbers: [1, 13, 18, 26, 34, 38], bonus: 25 },
+    { round: 1243, date: '2026.09.26', numbers: [9, 18, 24, 38, 43, 44], bonus: 35 },
+    { round: 1242, date: '2026.09.19', numbers: [2, 4, 10, 16, 31, 41], bonus: 9 },
+    { round: 1241, date: '2026.09.12', numbers: [7, 13, 16, 23, 24, 43], bonus: 9 },
+    { round: 1240, date: '2026.09.05', numbers: [11, 13, 19, 20, 31, 44], bonus: 27 },
+  ];
+  const ball = n => `<div class="ball ${colorOf(n)}"><span>${n}</span></div>`;
+  function renderHistory(draws) {
+    document.getElementById('history').innerHTML = draws.map(d =>
+      `<li><div class="round"><b>${d.round}회</b><small>${d.date}</small></div>` +
+      `<div class="balls">${d.numbers.map(ball).join('')}<span class="plus">+</span>${ball(d.bonus)}</div></li>`
+    ).join('');
+    document.getElementById('hist-range').textContent =
+      `${draws.at(-1).round}~${draws[0].round}회, ${draws[0].date} 추첨까지`;
+  }
+  renderHistory(FALLBACK);
+  fetch('results.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { if (Array.isArray(j.draws) && j.draws.length) renderHistory(j.draws); })
+    .catch(() => {});
+</script>
+</body>
+</html>
